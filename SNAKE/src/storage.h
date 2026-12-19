@@ -4,7 +4,7 @@
 #ifndef SNAKE_SD_ROOT
 #define SNAKE_SD_ROOT "/sdcard"
 #endif
-#define SNAKE_DIR SNAKE_SD_ROOT "/Projects/MiniGames/SNAKE"
+#define SNAKE_DIR SNAKE_SD_ROOT "/SNAKE"
 constexpr const char* scorePath = SNAKE_DIR "/scores.csv";
 
 inline bool ensureDirectory(const char* dir){
@@ -14,7 +14,5 @@ inline bool ensureDirectory(const char* dir){
 }
 
 inline bool ensureSnakeDirectory(){
-    return ensureDirectory(SNAKE_SD_ROOT "/Projects") &&
-           ensureDirectory(SNAKE_SD_ROOT "/Projects/MiniGames") &&
-           ensureDirectory(SNAKE_DIR);
+    return ensureDirectory(SNAKE_DIR);
 }

@@ -2,7 +2,7 @@
 
 ## My Snake Game · M5Stack Cardputer ADV
 
-Pobierz **SNAKE.zip** z [najnowszego wydania](../../releases/latest). Rozpakuj archiwum do katalogu głównego karty microSD. W M5 Launcherze wybierz **SD → Projects → MiniGames → SNAKE → MySnakeGame.bin → Install**. Plik jest obrazem aplikacji. Jeśli pojawi się żądanie zmiany partycji, anuluj instalację i sprawdź układ pamięci.
+Pobierz **SNAKE.zip** z [najnowszego wydania](../../releases/latest). Rozpakuj archiwum do katalogu głównego karty microSD. W M5 Launcherze wybierz **SD → Projects → MiniGames → MySnakeGame.bin → Install**. Plik jest obrazem aplikacji. Jeśli pojawi się żądanie zmiany partycji, anuluj instalację i sprawdź układ pamięci.
 
 ### Sterowanie
 
@@ -26,7 +26,7 @@ Gra tylko odczytuje ustawienia. Jeśli Launcher ignoruje wybudzenie, wyłącz i 
 
 Każdy owoc daje 10 punktów, wydłuża węża i zwiększa tempo do ustalonego limitu. Ugryzienie się kończy grę. Pełna plansza oznacza wygraną.
 
-Od wersji 0.1.3 gra tworzy katalogi automatycznie. Starszy plik /SNAKE/scores.csv można skopiować ręcznie do nowego folderu przed pierwszym zapisem. Gra dopisuje każdy zapis do **/Projects/MiniGames/SNAKE/scores.csv** na karcie w kolejności tryb, punkty, nick. Pokazuje pięć najlepszych wyników każdego trybu. Przy aktualizacji wymień tylko plik BIN. Bez karty można grać i pominąć zapis.
+Plik gry znajduje się w **/Projects/MiniGames/MySnakeGame.bin**. Gra tworzy osobny folder **/SNAKE** w katalogu głównym karty i dopisuje każdy zapis do **/SNAKE/scores.csv** na karcie w kolejności tryb, punkty, nick. Pokazuje pięć najlepszych wyników każdego trybu. Przy aktualizacji wymień tylko plik BIN. Bez karty można grać i pominąć zapis.
 
 ### Budowanie
 

@@ -100,7 +100,7 @@ void draw(){
     switch(page){
     case Home:
         center(8,"My Snake Game",lime,2);
-        label(193,29,"v0.1.3",dim);
+        label(193,29,"v0.1.4",dim);
         for(int i=0;i<7;i++) screen.fillRoundRect(88+i*8,29,7,7,2,i==6?lime:mint);
         screen.drawPixel(141,31,bg);screen.fillCircle(153,32,3,coral);
         choice(43,"GRAJ",menu==0);choice(67,"WYNIKI",menu==1);

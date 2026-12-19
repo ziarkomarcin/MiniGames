@@ -10,12 +10,12 @@ int main(){
     char original[4096]; assert(getcwd(original,sizeof original));
     assert(mkdtemp(root) && chdir(root)==0);
     assert(ensureSnakeDirectory() && ensureSnakeDirectory());
-    assert(!strcmp(scorePath,"./Projects/MiniGames/SNAKE/scores.csv"));
-    assert(access("./SNAKE",F_OK)!=0);
+    assert(!strcmp(scorePath,"./SNAKE/scores.csv"));
+    assert(access("./Projects",F_OK)!=0);
     assert(remove(SNAKE_DIR)==0);
     FILE* conflict=fopen(SNAKE_DIR,"w"); assert(conflict); fclose(conflict);
     assert(!ensureSnakeDirectory());
-    assert(remove(SNAKE_DIR)==0 && remove("Projects/MiniGames")==0 && remove("Projects")==0);
+    assert(remove(SNAKE_DIR)==0);
     assert(chdir(original)==0 && remove(root)==0);
     Game g;
     for(int m=0;m<4;m++){
