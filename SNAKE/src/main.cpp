@@ -2,6 +2,7 @@
 #include <M5Cardputer.h>
 #include <esp_vfs_fat.h>
 #include <driver/sdspi_host.h>
+#include <sdmmc_cmd.h>
 #include <sys/stat.h>
 #include "game.h"
 #include "scores.h"
@@ -192,7 +193,7 @@ void handle(int k,bool shift){
 uint64_t previous=0;
 void setup(){
     auto cfg=M5.config();M5Cardputer.begin(cfg,true);
-    M5Cardputer.Display.setRotation(1);
+    if(M5Cardputer.Display.width()<M5Cardputer.Display.height()) M5Cardputer.Display.setRotation(0);
     screen.setColorDepth(16);screen.createSprite(240,135);
     screen.setTextWrap(false);mountSD();M5Cardputer.update();previous=keys();draw();
 }
