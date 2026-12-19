@@ -1,4 +1,6 @@
 #include <algorithm>
+#include <esp_sleep.h>
+#include <nvs.h>
 #include <M5Cardputer.h>
 #include <esp_vfs_fat.h>
 #include <driver/sdspi_host.h>
@@ -129,16 +131,54 @@ void draw(){
     }
     screen.pushSprite(0,0);dirty=false;
 }
+uint64_t previous=0;
 uint64_t keys(){
     uint64_t bits=0;
     for(auto k:M5Cardputer.Keyboard.keyList()) bits|=1ULL<<(14*k.y+k.x);
     return bits;
 }
+// Launcher intercepts a deep-sleep wake. A software reset boots the OTA app.
 void quitGame(){
-    screen.fillScreen(bg);center(56,"RESTART",lime,2);screen.pushSprite(0,0);
+    uint8_t bootToApp=1, disableWake=0;
+    nvs_handle_t config;
+    if(nvs_open("launcher",NVS_READONLY,&config)==ESP_OK){
+        nvs_get_u8(config,"bootToApp",&bootToApp);
+        nvs_get_u8(config,"DDLB",&disableWake);
+        nvs_close(config);
+    }
+    const bool sleepReady=!disableWake && esp_sleep_enable_timer_wakeup(300000ULL)==ESP_OK;
+    screen.fillScreen(bg);
+    center(20,"M5 LAUNCHER",lime,2);
+    if(!sleepReady){
+        center(50,"Wylacz i wlacz Cardputera",pale);
+        center(67,"Na logo Launchera wcisnij ENTER",mint);
+        center(87,"CFG > DeepSleep starts Launcher",dim);
+        center(112,"ESC  wroc do gry",pale);
+    }else if(bootToApp){
+        center(55,"Na logo Launchera",pale,2);
+        center(77,"wcisnij ENTER",mint,2);
+        center(112,"Auto: CFG > Boot to Launcher",dim);
+    }else{
+        center(64,"Powrot do menu",mint,2);
+    }
+    screen.pushSprite(0,0);
+    // Keep the menu selection and Fn+Esc from leaking into the boot screen.
     do{delay(15);M5Cardputer.update();}while(keys());
-    if(card) esp_vfs_fat_sdcard_unmount("/sdcard",card);
-    ESP.restart();
+    if(!sleepReady){
+        do{delay(15);M5Cardputer.update();}while(!(keys()&1ULL));
+        do{delay(15);M5Cardputer.update();}while(keys());
+        previous=0;
+        lastTick=millis();
+        dirty=true;
+        return;
+    }
+    if(card){
+        esp_vfs_fat_sdcard_unmount("/sdcard",card);
+        card=nullptr;
+    }
+    delay(bootToApp?1800:350);
+    M5Cardputer.Display.setBrightness(0);
+    esp_deep_sleep_start();
 }
 void handle(int k,bool shift){
     bool enter=k==41,esc=k==0,space=k==55;
@@ -190,7 +230,6 @@ void handle(int k,bool shift){
     }
     }
 }
-uint64_t previous=0;
 void setup(){
     auto cfg=M5.config();M5Cardputer.begin(cfg,true);
     if(M5Cardputer.Display.width()<M5Cardputer.Display.height()) M5Cardputer.Display.setRotation(0);
@@ -200,7 +239,7 @@ void setup(){
 void loop(){
     M5Cardputer.update();
     uint64_t now=keys(),pressed=now&~previous;previous=now;
-    if((now&1)&&(now&(1ULL<<28))) quitGame();
+    if((now&1)&&(now&(1ULL<<28))){quitGame();return;}
     pressed&=~((1ULL<<29)|(1ULL<<28));
     if(pressed) handle(__builtin_ctzll(pressed),now&(1ULL<<29));
     if(page==Playing && millis()-lastTick>=uint32_t(180-std::min(95,game.points()/3))){

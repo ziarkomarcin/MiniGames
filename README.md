@@ -9,7 +9,13 @@ Pobierz **SNAKE.zip** z [najnowszego wydania](../../releases/latest). Rozpakuj a
 - W/S i Enter obsługują menu. Esc wraca do poprzedniego ekranu.
 - WASD lub klawisze ze strzałkami bez Fn zmieniają kierunek. Spacja włącza i wyłącza pauzę. Esc podczas pauzy porzuca rundę.
 - Po zakończeniu wpisz do 12 znaków (A–Z, a–z, cyfry, myślnik, podkreślenie). Del usuwa znak. Enter zapisuje, pusty nick daje GOSC. Esc pomija zapis.
-- A/D przełącza rankingi. Fn + Esc lub WYJDZ Z GRY restartuje urządzenie. Powrót do menu zależy od konfiguracji Launchera.
+- A/D przełącza rankingi. Fn + Esc lub WYJDZ Z GRY uruchamia powrót do M5 Launchera przez krótkie uśpienie.
+
+### Powrót do menu M5 Launchera
+
+W CFG zaznacz **DeepSleep starts Launcher** oraz **Boot to Launcher**, jeśli chcesz wracać automatycznie do menu. Druga opcja zmienia również zwykły start urządzenia dla wszystkich aplikacji. Jeśli pozostawisz automatyczny start ostatniej gry, naciśnij Enter na ekranie startowym Launchera. Puść wcześniej klawisze użyte do wyjścia.
+
+Gra tylko odczytuje ustawienia. Jeśli Launcher ignoruje wybudzenie, wyłącz i włącz urządzenie, naciśnij Enter na logo Launchera i włącz obsługę wybudzeń w CFG. Starsze wersje mogą mieć inny zestaw opcji.
 
 | Tryb | Krawędzie | Przeszkody |
 |---|---|---|
