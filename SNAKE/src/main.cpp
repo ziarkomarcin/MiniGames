@@ -5,18 +5,24 @@
 #include <esp_vfs_fat.h>
 #include <driver/sdspi_host.h>
 #include <sdmmc_cmd.h>
-#include <sys/stat.h>
+#include "storage.h"
 #include "game.h"
 #include "scores.h"
 
 Game game;
 Scores scores;
 Entry player={};
-const char* path="/sdcard/SNAKE/scores.csv";
+bool storageReady=false;
 sdmmc_card_t* card=nullptr;
 bool mountSD(){
     static int busId=-1;
-    if(card) return true;
+    if(card){
+        if(!storageReady && ensureSnakeDirectory()){
+            scores.readFile(scorePath);
+            storageReady=true;
+        }
+        return storageReady;
+    }
     if(busId<0){
         spi_bus_config_t b={};
         b.mosi_io_num=14;b.miso_io_num=39;b.sclk_io_num=40;
@@ -36,7 +42,10 @@ bool mountSD(){
         sdmmc_card_t* found=nullptr;
         delay(150);
         if(esp_vfs_fat_sdspi_mount("/sdcard",&host,&dev,&opts,&found)==ESP_OK){
-            card=found; mkdir("/sdcard/SNAKE",0755);scores.readFile(path);return true;
+            card=found;
+            storageReady=ensureSnakeDirectory();
+            if(storageReady) scores.readFile(scorePath);
+            return storageReady;
         }
     }
     return false;
@@ -91,11 +100,12 @@ void draw(){
     switch(page){
     case Home:
         center(8,"My Snake Game",lime,2);
+        label(193,29,"v0.1.3",dim);
         for(int i=0;i<7;i++) screen.fillRoundRect(88+i*8,29,7,7,2,i==6?lime:mint);
         screen.drawPixel(141,31,bg);screen.fillCircle(153,32,3,coral);
         choice(43,"GRAJ",menu==0);choice(67,"WYNIKI",menu==1);
         choice(91,"WYJDZ Z GRY",menu==2);
-        center(120,card?"W/S  wybor    ENTER  OK":"Brak karty SD  /  gra bez zapisu",card?dim:coral);
+        center(120,storageReady?"W/S  wybor    ENTER  OK":"Brak dostepu SD  /  gra bez zapisu",storageReady?dim:coral);
         break;
     case Modes:
         center(4,"WYBIERZ TRYB",mint,2);
@@ -123,7 +133,7 @@ void draw(){
         center(26,modes[mode],mint);
         for(int i=0;i<5;i++){
             Entry &e=scores.rows[mode][i];
-            if(!e.name[0]){if(!i) center(65,card?"Brak wynikow":"Brak karty SD",dim);break;}
+            if(!e.name[0]){if(!i) center(65,storageReady?"Brak wynikow":"Brak dostepu SD",dim);break;}
             snprintf(buf,sizeof buf,"%d %-12s %4d",i+1,e.name,e.points);
             center(39+i*16,buf,i? pale:lime,2);
         }
@@ -217,7 +227,7 @@ void handle(int k,bool shift){
         else if(enter){
             Entry e=player;
             if(!n) strcpy(e.name,"GOSC");
-            if(mountSD()&&scores.save(path,mode,e)) page=Ranking;
+            if(mountSD()&&scores.save(scorePath,mode,e)) page=Ranking;
             else failed=true;
         }else if(k==13&&n) player.name[n-1]=0;
         else if(n<12){

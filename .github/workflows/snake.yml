@@ -18,10 +18,10 @@ jobs:
       - run: g++ -std=c++11 SNAKE/tests.cpp -o /tmp/test && /tmp/test
       - run: pio run -d SNAKE
       - run: |
-          mkdir -p dist/SNAKE
-          cp SNAKE/.pio/build/adv/firmware.bin dist/SNAKE/MySnakeGame.bin
+          mkdir -p dist/Projects/MiniGames/SNAKE
+          cp SNAKE/.pio/build/adv/firmware.bin dist/Projects/MiniGames/SNAKE/MySnakeGame.bin
           cd dist
-          zip -r SNAKE.zip SNAKE
+          zip -r SNAKE.zip Projects
       - uses: actions/upload-artifact@v4
         with:
           name: SNAKE
@@ -32,5 +32,5 @@ jobs:
         run: |
           tag="snake-v$(cat SNAKE/VERSION)"
           if ! gh release view "$tag" >/dev/null 2>&1; then
-            gh release create "$tag" dist/SNAKE.zip dist/SNAKE/MySnakeGame.bin --target "$GITHUB_SHA" --title "My Snake Game ${tag#snake-v}" --notes "Cardputer ADV · M5 Launcher · Rozpakuj SNAKE.zip do katalogu głównego microSD."
+            gh release create "$tag" dist/SNAKE.zip dist/Projects/MiniGames/SNAKE/MySnakeGame.bin --target "$GITHUB_SHA" --title "My Snake Game ${tag#snake-v}" --notes "Cardputer ADV · M5 Launcher · Rozpakuj SNAKE.zip do katalogu głównego microSD."
           fi
