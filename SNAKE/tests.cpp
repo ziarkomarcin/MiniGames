@@ -9,13 +9,20 @@ int main(){
     char root[]="/tmp/snake-sd-XXXXXX";
     char original[4096]; assert(getcwd(original,sizeof original));
     assert(mkdtemp(root) && chdir(root)==0);
-    assert(ensureSnakeDirectory() && ensureSnakeDirectory());
-    assert(!strcmp(scorePath,"./SNAKE/scores.csv"));
-    assert(access("./Projects",F_OK)!=0);
-    assert(remove(SNAKE_DIR)==0);
+    assert(!prepareScores());
+    assert(!strcmp(scorePath,"./Projects/MiniGames/SNAKE/scores.csv"));
+    assert(access("./SNAKE",F_OK)!=0);
+    FILE* f=fopen(scorePath,"r"); assert(f && fgetc(f)==EOF); fclose(f);
+    f=fopen(scorePath,"a"); assert(f); fputs("1,70,Marcin\n",f); fclose(f);
+    assert(!prepareScores());
+    f=fopen(scorePath,"r"); char row[32]; assert(f && fgets(row,sizeof row,f));
+    assert(!strcmp(row,"1,70,Marcin\n")); fclose(f);
+    assert(remove(scorePath)==0 && remove(SNAKE_DIR)==0);
+    assert(!prepareScores());
+    assert(remove(scorePath)==0 && remove(SNAKE_DIR)==0);
     FILE* conflict=fopen(SNAKE_DIR,"w"); assert(conflict); fclose(conflict);
-    assert(!ensureSnakeDirectory());
-    assert(remove(SNAKE_DIR)==0);
+    assert(!strcmp(prepareScores(),"SD: folder SNAKE"));
+    assert(remove(SNAKE_DIR)==0 && remove(GAMES_DIR)==0 && remove(PROJECTS_DIR)==0);
     assert(chdir(original)==0 && remove(root)==0);
     Game g;
     for(int m=0;m<4;m++){

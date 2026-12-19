@@ -14,9 +14,9 @@ struct Scores {
             }
         }
     }
-    void readFile(const char* path){
+    bool readFile(const char* path){
         FILE* file=fopen(path,"r");
-        if(!file) return;
+        if(!file) return false;
         memset(rows,0,sizeof rows);
         char line[64];
         while(fgets(line,sizeof line,file)){
@@ -24,7 +24,8 @@ struct Scores {
             if(sscanf(line,"%1d,%5d,%12[A-Za-z0-9_-] %c",&m,&e.points,e.name,&extra)==3
                 &&m>=1&&m<=4&&e.points>=0&&e.points<=4020) insert(m-1,e);
         }
-        fclose(file);
+        bool ok=!ferror(file);
+        return fclose(file)==0 && ok;
     }
     bool save(const char* path,int mode,Entry e){
         FILE* f=fopen(path,"a");

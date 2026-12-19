@@ -13,23 +13,32 @@ Game game;
 Scores scores;
 Entry player={};
 bool storageReady=false;
+const char* sdError="SD: sprawdzanie...";
+char mountMessage[32];
 sdmmc_card_t* card=nullptr;
-bool mountSD(){
-    static int busId=-1;
+int busId=-1;
+
+void closeSD(){
+    storageReady=false;
     if(card){
-        if(!storageReady && ensureSnakeDirectory()){
-            scores.readFile(scorePath);
-            storageReady=true;
-        }
-        return storageReady;
+        esp_vfs_fat_sdcard_unmount("/sdcard",card);
+        card=nullptr;
     }
+    if(busId>=0 && spi_bus_free(static_cast<spi_host_device_t>(busId))==ESP_OK)
+        busId=-1;
+}
+
+bool startSD(int freq){
+    pinMode(12,OUTPUT);
+    digitalWrite(12,HIGH);
+    delay(60);
     if(busId<0){
         spi_bus_config_t b={};
         b.mosi_io_num=14;b.miso_io_num=39;b.sclk_io_num=40;
         b.quadwp_io_num=b.quadhd_io_num=-1;b.max_transfer_sz=4096;
         for(auto id:{SPI2_HOST,SPI3_HOST})
             if(spi_bus_initialize(id,&b,SPI_DMA_CH_AUTO)==ESP_OK){busId=id;break;}
-        if(busId<0) return false;
+        if(busId<0){sdError="SD: blad SPI";return false;}
     }
     sdmmc_host_t host=SDSPI_HOST_DEFAULT();
     host.slot=busId;
@@ -37,16 +46,35 @@ bool mountSD(){
     dev.host_id=static_cast<spi_host_device_t>(busId);dev.gpio_cs=GPIO_NUM_12;
     esp_vfs_fat_sdmmc_mount_config_t opts={};
     opts.max_files=3; opts.format_if_mount_failed=false;
-    for(int freq:{10000,1000}){
-        host.max_freq_khz=freq;
-        sdmmc_card_t* found=nullptr;
-        delay(150);
-        if(esp_vfs_fat_sdspi_mount("/sdcard",&host,&dev,&opts,&found)==ESP_OK){
-            card=found;
-            storageReady=ensureSnakeDirectory();
-            if(storageReady) scores.readFile(scorePath);
-            return storageReady;
+    host.max_freq_khz=freq;
+    sdmmc_card_t* found=nullptr;
+    esp_err_t err=esp_vfs_fat_sdspi_mount("/sdcard",&host,&dev,&opts,&found);
+    if(err!=ESP_OK){
+        snprintf(mountMessage,sizeof mountMessage,"SD: montowanie 0x%X",unsigned(err));
+        sdError=mountMessage;
+        return false;
+    }
+    card=found;
+    return true;
+}
+
+bool mountSD(){
+    // Retry a stale mount once, without reinitializing the display bus.
+    for(int freq:{1000,4000}){
+        if(card || startSD(freq)){
+            sdError=prepareScores();
+            if(!sdError){
+                Scores loaded;
+                if(loaded.readFile(scorePath)){
+                    scores=loaded;
+                    storageReady=true;
+                    return true;
+                }
+                sdError="SD: odczyt scores.csv";
+            }
         }
+        closeSD();
+        if(freq==1000) delay(250);
     }
     return false;
 }
@@ -100,12 +128,12 @@ void draw(){
     switch(page){
     case Home:
         center(8,"My Snake Game",lime,2);
-        label(193,29,"v0.1.4",dim);
+        label(193,29,"v0.1.5",dim);
         for(int i=0;i<7;i++) screen.fillRoundRect(88+i*8,29,7,7,2,i==6?lime:mint);
         screen.drawPixel(141,31,bg);screen.fillCircle(153,32,3,coral);
         choice(43,"GRAJ",menu==0);choice(67,"WYNIKI",menu==1);
         choice(91,"WYJDZ Z GRY",menu==2);
-        center(120,storageReady?"W/S  wybor    ENTER  OK":"Brak dostepu SD  /  gra bez zapisu",storageReady?dim:coral);
+        center(120,storageReady?"W/S  wybor    ENTER  OK":sdError,storageReady?dim:coral);
         break;
     case Modes:
         center(4,"WYBIERZ TRYB",mint,2);
@@ -125,15 +153,15 @@ void draw(){
         center(31,buf,pale);center(48,"WPISZ NICK",mint);
         screen.fillRoundRect(22,61,196,26,4,panel);
         snprintf(buf,sizeof buf,"%s_",player.name);center(67,buf,pale,2);
-        center(96,failed?"Blad SD. ENTER ponawia zapis":"Pusty nick = GOSC",failed?coral:dim);
-        center(119,"ENTER  zapisz     ESC  pomin",pale);break;
+        center(96,failed?sdError:"Pusty nick = GOSC",failed?coral:dim);
+        center(119,failed?"ENTER  ponow     ESC  pomin":"ENTER  zapisz     ESC  pomin",pale);break;
     }
     case Ranking:
         snprintf(buf,sizeof buf,"WYNIKI  %d/4",mode+1);center(5,buf,lime,2);
         center(26,modes[mode],mint);
         for(int i=0;i<5;i++){
             Entry &e=scores.rows[mode][i];
-            if(!e.name[0]){if(!i) center(65,storageReady?"Brak wynikow":"Brak dostepu SD",dim);break;}
+            if(!e.name[0]){if(!i) center(65,storageReady?"Brak wynikow":sdError,dim);break;}
             snprintf(buf,sizeof buf,"%d %-12s %4d",i+1,e.name,e.points);
             center(39+i*16,buf,i? pale:lime,2);
         }
@@ -182,10 +210,7 @@ void quitGame(){
         dirty=true;
         return;
     }
-    if(card){
-        esp_vfs_fat_sdcard_unmount("/sdcard",card);
-        card=nullptr;
-    }
+    closeSD();
     delay(bootToApp?1800:350);
     M5Cardputer.Display.setBrightness(0);
     esp_deep_sleep_start();
@@ -228,7 +253,10 @@ void handle(int k,bool shift){
             Entry e=player;
             if(!n) strcpy(e.name,"GOSC");
             if(mountSD()&&scores.save(scorePath,mode,e)) page=Ranking;
-            else failed=true;
+            else {
+                if(storageReady){sdError="SD: zapis scores.csv";closeSD();}
+                failed=true;
+            }
         }else if(k==13&&n) player.name[n-1]=0;
         else if(n<12){
             char c=_key_value_map[k/14][k%14].value_first;
@@ -244,7 +272,7 @@ void setup(){
     auto cfg=M5.config();M5Cardputer.begin(cfg,true);
     if(M5Cardputer.Display.width()<M5Cardputer.Display.height()) M5Cardputer.Display.setRotation(0);
     screen.setColorDepth(16);screen.createSprite(240,135);
-    screen.setTextWrap(false);mountSD();M5Cardputer.update();previous=keys();draw();
+    screen.setTextWrap(false);draw();delay(300);mountSD();M5Cardputer.update();previous=keys();draw();
 }
 void loop(){
     M5Cardputer.update();
